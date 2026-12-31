@@ -291,11 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 12),
                   _selectedNinjaCard(c),
-                  const SizedBox(height: 18),
-                  _modeCard(GameMode.classic, Icons.favorite, kPrimary),
-                  _modeCard(GameMode.timeAttack, Icons.timer, kAccent),
-                  _modeCard(GameMode.challenge, Icons.emoji_events, kSecondary),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       _navButton(
@@ -368,7 +364,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: const Text(
-                      'v1.0.0+4',
+                      'v1.0.0+5',
                       key: Key('home_version'),
                       style: TextStyle(
                         color: kSecondary,
@@ -565,120 +561,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       isScrollControlled: true,
-    );
-  }
-
-  Widget _modeCard(GameMode mode, IconData icon, Color color) {
-    final c = Get.find<SettingsController>();
-    final title = switch (mode) {
-      GameMode.classic => 'classic'.tr,
-      GameMode.timeAttack => 'time_attack'.tr,
-      GameMode.challenge => 'challenge'.tr,
-    };
-    final desc = switch (mode) {
-      GameMode.classic => 'classic_desc'.tr,
-      GameMode.timeAttack => 'time_desc'.tr,
-      GameMode.challenge => 'challenge_desc'.tr,
-    };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              colors: [color.withValues(alpha: .34), const Color(0xFF241F45)],
-            ),
-            border: Border.all(color: color.withValues(alpha: .65), width: 1.3),
-          ),
-          child: InkWell(
-            key: Key('mode_${mode.name}'),
-            borderRadius: BorderRadius.circular(22),
-            onTap: () {
-              AudioService.play('click');
-              Get.to(() => GameScreen(mode: mode));
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 27,
-                    backgroundColor: color,
-                    child: Icon(
-                      icon,
-                      color: mode == GameMode.challenge
-                          ? const Color(0xFF17152B)
-                          : Colors.white,
-                      size: 29,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          desc,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                        const SizedBox(height: 6),
-                        Obx(
-                          () => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: .3),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${'best'.tr}: ${c.bestFor(mode)}',
-                              style: const TextStyle(
-                                color: kSecondary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: const BoxDecoration(
-                      color: kSecondary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.play_arrow,
-                      color: Color(0xFF17152B),
-                      size: 30,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -1667,6 +1549,133 @@ class HowToPlayScreen extends StatelessWidget {
   }
 }
 
+class ModeCard extends StatelessWidget {
+  const ModeCard({
+    super.key,
+    required this.mode,
+    required this.icon,
+    required this.color,
+  });
+  final GameMode mode;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<SettingsController>();
+    final title = switch (mode) {
+      GameMode.classic => 'classic'.tr,
+      GameMode.timeAttack => 'time_attack'.tr,
+      GameMode.challenge => 'challenge'.tr,
+    };
+    final desc = switch (mode) {
+      GameMode.classic => 'classic_desc'.tr,
+      GameMode.timeAttack => 'time_desc'.tr,
+      GameMode.challenge => 'challenge_desc'.tr,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              colors: [color.withValues(alpha: .34), const Color(0xFF241F45)],
+            ),
+            border: Border.all(color: color.withValues(alpha: .65), width: 1.3),
+          ),
+          child: InkWell(
+            key: Key('mode_${mode.name}'),
+            borderRadius: BorderRadius.circular(22),
+            onTap: () {
+              AudioService.play('click');
+              Get.to(() => GameScreen(mode: mode));
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 27,
+                    backgroundColor: color,
+                    child: Icon(
+                      icon,
+                      color: mode == GameMode.challenge
+                          ? const Color(0xFF17152B)
+                          : Colors.white,
+                      size: 29,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          desc,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 6),
+                        Obx(
+                          () => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: .3),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${'best'.tr}: ${c.bestFor(mode)}',
+                              style: const TextStyle(
+                                color: kSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: const BoxDecoration(
+                      color: kSecondary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.play_arrow,
+                      color: Color(0xFF17152B),
+                      size: 30,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
@@ -1678,6 +1687,28 @@ class SettingsScreen extends StatelessWidget {
         () => ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            Text(
+              'game_modes'.tr,
+              key: const Key('settings_game_modes'),
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            const ModeCard(
+              mode: GameMode.classic,
+              icon: Icons.favorite,
+              color: kPrimary,
+            ),
+            const ModeCard(
+              mode: GameMode.timeAttack,
+              icon: Icons.timer,
+              color: kAccent,
+            ),
+            const ModeCard(
+              mode: GameMode.challenge,
+              icon: Icons.emoji_events,
+              color: kSecondary,
+            ),
+            const Divider(),
             SwitchListTile(
               title: Text('sound'.tr),
               value: c.sound.value,
