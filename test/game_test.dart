@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:ninja_egg/game_logic.dart';
 import 'package:ninja_egg/main.dart';
+import 'package:ninja_egg/translations.dart';
 
 Future<void> frames(WidgetTester tester, [int ms = 700]) async {
   for (var i = 0; i < ms ~/ 50; i++) {
@@ -39,10 +40,14 @@ void main() {
     });
 
     test('difficulty increases and coins convert', () {
-      expect(spawnInterval(60, GameMode.classic),
-          lessThan(spawnInterval(0, GameMode.classic)));
-      expect(fallSpeed(60, GameMode.classic, 1),
-          greaterThan(fallSpeed(0, GameMode.classic, 1)));
+      expect(
+        spawnInterval(60, GameMode.classic),
+        lessThan(spawnInterval(0, GameMode.classic)),
+      );
+      expect(
+        fallSpeed(60, GameMode.classic, 1),
+        greaterThan(fallSpeed(0, GameMode.classic, 1)),
+      );
       expect(coinsForScore(255), 25);
       expect(coinsForScore(0), 0);
     });
@@ -89,147 +94,304 @@ void main() {
       c.best.value = {'classic': 120, 'timeAttack': 80, 'challenge': 300};
     });
 
-    testWidgets('home redesign, entries once, character sheet, game pause home',
-        (tester) async {
-      tester.view.physicalSize = const Size(412, 915);
+    testWidgets(
+      'home redesign, entries once, character sheet, game pause home',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(const NinjaEggApp());
+        await frames(tester, 1300);
+        await frames(tester, 500);
+
+        // Hero, version marker, stats from saved data.
+        expect(find.byKey(const Key('home_hero')), findsOneWidget);
+        expect(find.byKey(const Key('home_version')), findsOneWidget);
+        expect(find.text('v1.0.0+3'), findsOneWidget);
+        expect(find.text('NINJA EGG'), findsOneWidget);
+        expect(find.text('দ্রুত ধরো, নিনজা হও!'), findsOneWidget);
+        expect(find.byKey(const Key('home_coins')), findsOneWidget);
+        expect(find.text('150'), findsOneWidget);
+        expect(find.byKey(const Key('home_best')), findsOneWidget);
+        expect(find.text('300'), findsOneWidget);
+        expect(find.text('সর্বোচ্চ স্কোর'), findsOneWidget);
+
+        // Every entry point exactly once, mode best badges shown.
+        for (final k in [
+          'mode_classic',
+          'mode_timeAttack',
+          'mode_challenge',
+          'selected_ninja_entry',
+          'nav_high_scores',
+          'nav_how_to_play',
+          'nav_settings',
+        ]) {
+          expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+        }
+        expect(find.text('সেরা: 120'), findsOneWidget);
+        expect(find.text('সেরা: 80'), findsOneWidget);
+        expect(find.text('সেরা: 300'), findsOneWidget);
+        expect(find.text('তোমার নিনজা'), findsOneWidget);
+        expect(find.text('বেগুনি নিনজা'), findsOneWidget);
+
+        // How to play and back.
+        await tester.ensureVisible(find.byKey(const Key('nav_how_to_play')));
+        await frames(tester, 300);
+        await tester.tap(find.text('কীভাবে খেলবে'));
+        await frames(tester, 600);
+        expect(find.text('সোনার ডিম'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await frames(tester, 600);
+
+        // High scores and back.
+        await tester.ensureVisible(find.byKey(const Key('nav_high_scores')));
+        await frames(tester, 300);
+        await tester.tap(find.text('সেরা স্কোর'));
+        await frames(tester, 600);
+        expect(find.text('মোট খেলা'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await frames(tester, 600);
+
+        // Settings: English home labels, then back to Bangla.
+        await tester.ensureVisible(find.byKey(const Key('nav_settings')));
+        await frames(tester, 300);
+        await tester.tap(find.text('সেটিংস'));
+        await frames(tester, 600);
+        expect(find.text('ভার্সন 1.0.0+3'), findsOneWidget);
+        await tester.tap(find.text('English'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 120)),
+        );
+        await frames(tester, 300);
+        expect(find.text('Sound Effects'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await frames(tester, 600);
+        expect(find.text('Your Ninja'), findsOneWidget);
+        expect(find.text('Best Score'), findsOneWidget);
+        expect(find.text('High Scores'), findsOneWidget);
+        await tester.ensureVisible(find.byKey(const Key('nav_settings')));
+        await frames(tester, 300);
+        await tester.tap(find.text('Settings'));
+        await frames(tester, 600);
+        await tester.tap(find.text('বাংলা'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 120)),
+        );
+        await frames(tester, 300);
+        await tester.tap(find.byType(BackButton));
+        await frames(tester, 600);
+        expect(find.text('তোমার নিনজা'), findsOneWidget);
+
+        // Character sheet: unlock Amber with coins, Crimson stays locked.
+        await tester.ensureVisible(
+          find.byKey(const Key('selected_ninja_entry')),
+        );
+        await frames(tester, 300);
+        await tester.tap(find.byKey(const Key('selected_ninja_entry')));
+        await frames(tester, 700);
+        expect(find.text('তোমার নিনজা বেছে নাও'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('character_amber')));
+        await frames(tester, 500);
+        expect(c.selectedCharacter.value, 'amber');
+        expect(c.coins.value, 50);
+        expect(box.get('coins'), 50);
+        expect(box.get('selectedCharacter'), 'amber');
+        expect((box.get('unlocked') as List), contains('amber'));
+        if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
+        await frames(tester, 400);
+        await tester.ensureVisible(find.byKey(const Key('character_crimson')));
+        await frames(tester, 300);
+        await tester.tap(find.byKey(const Key('character_crimson')));
+        await frames(tester, 500);
+        expect(c.selectedCharacter.value, 'amber');
+        expect(c.coins.value, 50);
+        if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
+        await frames(tester, 400);
+        await tester.tapAt(const Offset(206, 80));
+        await frames(tester, 1400);
+        expect(find.text('সোনালি নিনজা'), findsOneWidget);
+        expect(find.text('50'), findsOneWidget);
+
+        // Play classic, pause, resume, pause, restart, pause, home.
+        await tester.ensureVisible(find.byKey(const Key('mode_classic')));
+        await frames(tester, 300);
+        await tester.tap(find.byKey(const Key('mode_classic')));
+        await tester.pump();
+        await frames(tester, 400);
+        expect(find.byKey(const Key('pause_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('pause_button')));
+        await frames(tester, 200);
+        expect(find.byKey(const Key('resume_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('resume_button')));
+        await frames(tester, 200);
+        await tester.tap(find.byKey(const Key('pause_button')));
+        await frames(tester, 200);
+        await tester.tap(find.byKey(const Key('restart_button')));
+        await frames(tester, 200);
+        await tester.tap(find.byKey(const Key('pause_button')));
+        await frames(tester, 200);
+        await tester.tap(find.byKey(const Key('home_button')));
+        await frames(tester, 700);
+        expect(find.byKey(const Key('home_hero')), findsOneWidget);
+
+        // Narrow + short size: no overflow.
+        tester.view.physicalSize = const Size(320, 568);
+        await frames(tester, 400);
+        expect(find.byKey(const Key('home_hero')), findsOneWidget);
+        await tester.ensureVisible(find.byKey(const Key('nav_settings')));
+        await frames(tester, 300);
+        expect(tester.takeException(), isNull);
+      },
+    );
+    testWidgets('game over real flow: play again, restart, home buttons', (
+      tester,
+    ) async {
+      // Huge saved best: this run cannot be a new best, badge must be absent.
+      c.best.value = {'classic': 999999, 'timeAttack': 80, 'challenge': 300};
+      tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(const NinjaEggApp());
-      await frames(tester, 1300);
-      await frames(tester, 500);
-
-      // Hero, version marker, stats from saved data.
-      expect(find.byKey(const Key('home_hero')), findsOneWidget);
-      expect(find.byKey(const Key('home_version')), findsOneWidget);
-      expect(find.text('v1.0.0+2'), findsOneWidget);
-      expect(find.text('NINJA EGG'), findsOneWidget);
-      expect(find.text('দ্রুত ধরো, নিনজা হও!'), findsOneWidget);
-      expect(find.byKey(const Key('home_coins')), findsOneWidget);
-      expect(find.text('150'), findsOneWidget);
-      expect(find.byKey(const Key('home_best')), findsOneWidget);
-      expect(find.text('300'), findsOneWidget);
-      expect(find.text('সর্বোচ্চ স্কোর'), findsOneWidget);
-
-      // Every entry point exactly once, mode best badges shown.
-      for (final k in [
-        'mode_classic',
-        'mode_timeAttack',
-        'mode_challenge',
-        'selected_ninja_entry',
-        'nav_high_scores',
-        'nav_how_to_play',
-        'nav_settings',
-      ]) {
-        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
-      }
-      expect(find.text('সেরা: 120'), findsOneWidget);
-      expect(find.text('সেরা: 80'), findsOneWidget);
-      expect(find.text('সেরা: 300'), findsOneWidget);
-      expect(find.text('তোমার নিনজা'), findsOneWidget);
-      expect(find.text('বেগুনি নিনজা'), findsOneWidget);
-
-      // How to play and back.
-      await tester.ensureVisible(find.byKey(const Key('nav_how_to_play')));
-      await frames(tester, 300);
-      await tester.tap(find.text('কীভাবে খেলবে'));
-      await frames(tester, 600);
-      expect(find.text('সোনার ডিম'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await frames(tester, 600);
-
-      // High scores and back.
-      await tester.ensureVisible(find.byKey(const Key('nav_high_scores')));
-      await frames(tester, 300);
-      await tester.tap(find.text('সেরা স্কোর'));
-      await frames(tester, 600);
-      expect(find.text('মোট খেলা'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await frames(tester, 600);
-
-      // Settings: English home labels, then back to Bangla.
-      await tester.ensureVisible(find.byKey(const Key('nav_settings')));
-      await frames(tester, 300);
-      await tester.tap(find.text('সেটিংস'));
-      await frames(tester, 600);
-      expect(find.text('ভার্সন 1.0.0+2'), findsOneWidget);
-      await tester.tap(find.text('English'));
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 120)));
-      await frames(tester, 300);
-      expect(find.text('Sound Effects'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await frames(tester, 600);
-      expect(find.text('Your Ninja'), findsOneWidget);
-      expect(find.text('Best Score'), findsOneWidget);
-      expect(find.text('High Scores'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('nav_settings')));
-      await frames(tester, 300);
-      await tester.tap(find.text('Settings'));
-      await frames(tester, 600);
-      await tester.tap(find.text('বাংলা'));
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 120)));
-      await frames(tester, 300);
-      await tester.tap(find.byType(BackButton));
-      await frames(tester, 600);
-      expect(find.text('তোমার নিনজা'), findsOneWidget);
-
-      // Character sheet: unlock Amber with coins, Crimson stays locked.
-      await tester.ensureVisible(find.byKey(const Key('selected_ninja_entry')));
-      await frames(tester, 300);
-      await tester.tap(find.byKey(const Key('selected_ninja_entry')));
-      await frames(tester, 700);
-      expect(find.text('তোমার নিনজা বেছে নাও'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('character_amber')));
-      await frames(tester, 500);
-      expect(c.selectedCharacter.value, 'amber');
-      expect(c.coins.value, 50);
-      expect(box.get('coins'), 50);
-      expect(box.get('selectedCharacter'), 'amber');
-      expect((box.get('unlocked') as List), contains('amber'));
-      if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
-      await frames(tester, 400);
-      await tester.ensureVisible(find.byKey(const Key('character_crimson')));
-      await frames(tester, 300);
-      await tester.tap(find.byKey(const Key('character_crimson')));
-      await frames(tester, 500);
-      expect(c.selectedCharacter.value, 'amber');
-      expect(c.coins.value, 50);
-      if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
-      await frames(tester, 400);
-      await tester.tapAt(const Offset(206, 80));
-      await frames(tester, 1400);
-      expect(find.text('সোনালি নিনজা'), findsOneWidget);
-      expect(find.text('50'), findsOneWidget);
-
-      // Play classic, pause, resume, pause, restart, pause, home.
+      await frames(tester, 1800);
       await tester.ensureVisible(find.byKey(const Key('mode_classic')));
       await frames(tester, 300);
       await tester.tap(find.byKey(const Key('mode_classic')));
       await tester.pump();
-      await frames(tester, 400);
+      await frames(tester, 300);
       expect(find.byKey(const Key('pause_button')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('pause_button')));
-      await frames(tester, 200);
-      expect(find.byKey(const Key('resume_button')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('resume_button')));
-      await frames(tester, 200);
-      await tester.tap(find.byKey(const Key('pause_button')));
-      await frames(tester, 200);
+
+      Future<void> finishClassic() async {
+        // Park the basket in the corner so good eggs are missed and
+        // the 3 lives run out, reaching the real game-over overlay.
+        await tester.tapAt(const Offset(24, 320));
+        await tester.pump();
+        for (var i = 0; i < 80; i++) {
+          await frames(tester, 500);
+          if (find.byKey(const Key('game_over_card')).evaluate().isNotEmpty) {
+            return;
+          }
+        }
+        fail('game over overlay did not appear');
+      }
+
+      await finishClassic();
+      expect(find.text('খেলা শেষ'), findsOneWidget);
+      final scoreText = tester
+          .widget<Text>(find.byKey(const Key('game_over_score')))
+          .data!;
+      final score = int.parse(scoreText);
+      expect(find.text('স্কোর'), findsOneWidget);
+      expect(find.text('কয়েন পেয়েছ: ${score ~/ 10}'), findsOneWidget);
+      expect(find.byKey(const Key('coins_earned_pill')), findsOneWidget);
+      expect(find.byKey(const Key('new_best_badge')), findsNothing);
+      expect(find.text('নতুন সেরা স্কোর!'), findsNothing);
+      expect(find.text('ক্লাসিক • সেরা: 999999'), findsOneWidget);
+      for (final k in ['play_again_button', 'restart_button', 'home_button']) {
+        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      }
+      expect(find.text('আবার খেলুন'), findsOneWidget);
+      expect(find.text('নতুন করে'), findsOneWidget);
+      expect(find.text('হোম'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // আবার খেলুন: same mode starts again, overlay gone.
+      await tester.tap(find.byKey(const Key('play_again_button')));
+      await frames(tester, 300);
+      expect(find.byKey(const Key('game_over_card')), findsNothing);
+      expect(find.byKey(const Key('pause_button')), findsOneWidget);
+
+      // নতুন করে: also resets the same mode (existing behaviour preserved).
+      await finishClassic();
       await tester.tap(find.byKey(const Key('restart_button')));
-      await frames(tester, 200);
-      await tester.tap(find.byKey(const Key('pause_button')));
-      await frames(tester, 200);
+      await frames(tester, 300);
+      expect(find.byKey(const Key('game_over_card')), findsNothing);
+      expect(find.byKey(const Key('pause_button')), findsOneWidget);
+
+      // হোম: back to the v2 home with the v3 marker.
+      await finishClassic();
       await tester.tap(find.byKey(const Key('home_button')));
       await frames(tester, 700);
       expect(find.byKey(const Key('home_hero')), findsOneWidget);
+      expect(find.text('v1.0.0+3'), findsOneWidget);
+      c.best.value = {'classic': 120, 'timeAttack': 80, 'challenge': 300};
+    });
 
-      // Narrow + short size: no overflow.
+    testWidgets('overlay badge, win variant, english, small screen', (
+      tester,
+    ) async {
+      var primary = 0, restart = 0, home = 0;
+      Widget overlay({required bool won, required bool newBest}) =>
+          GetMaterialApp(
+            translations: AppTranslations(),
+            locale: const Locale('bn'),
+            fallbackLocale: const Locale('en'),
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  GameOverlay(
+                    pause: false,
+                    won: won,
+                    score: 1260,
+                    coinsEarned: 126,
+                    newBest: newBest,
+                    mode: GameMode.classic,
+                    best: 1260,
+                    characterColor: kPrimary,
+                    onPrimary: () => primary++,
+                    onRestart: () => restart++,
+                    onHome: () => home++,
+                  ),
+                ],
+              ),
+            ),
+          );
       tester.view.physicalSize = const Size(320, 568);
-      await frames(tester, 400);
-      expect(find.byKey(const Key('home_hero')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('nav_settings')));
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      // New best: badge + celebration values, Bangla labels, small screen.
+      await tester.pumpWidget(overlay(won: false, newBest: true));
+      await frames(tester, 600);
+      expect(find.text('খেলা শেষ'), findsOneWidget);
+      expect(find.text('1260'), findsOneWidget);
+      expect(find.text('কয়েন পেয়েছ: 126'), findsOneWidget);
+      expect(find.byKey(const Key('new_best_badge')), findsOneWidget);
+      expect(find.text('নতুন সেরা স্কোর!'), findsOneWidget);
+      expect(find.text('ক্লাসিক • সেরা: 1260'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('play_again_button')));
       await frames(tester, 300);
+      await tester.tap(find.byKey(const Key('play_again_button')));
+      await tester.ensureVisible(find.byKey(const Key('restart_button')));
+      await frames(tester, 300);
+      await tester.tap(find.byKey(const Key('restart_button')));
+      await tester.ensureVisible(find.byKey(const Key('home_button')));
+      await frames(tester, 300);
+      await tester.tap(find.byKey(const Key('home_button')));
+      await frames(tester, 300);
+      expect(primary, 1);
+      expect(restart, 1);
+      expect(home, 1);
+      expect(tester.takeException(), isNull);
+
+      // Win variant without new best: no badge.
+      await tester.pumpWidget(overlay(won: true, newBest: false));
+      await frames(tester, 600);
+      expect(find.text('তুমি জিতেছ!'), findsOneWidget);
+      expect(find.byKey(const Key('new_best_badge')), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // English labels.
+      c.setLang('en');
+      await frames(tester, 400);
+      expect(find.text('You Win!'), findsOneWidget);
+      expect(find.text('Score'), findsOneWidget);
+      expect(find.text('Coins earned: 126'), findsOneWidget);
+      expect(find.text('Classic • Best: 1260'), findsOneWidget);
+      expect(find.text('Play Again'), findsOneWidget);
+      expect(find.text('Restart'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      c.setLang('bn');
+      await frames(tester, 400);
       expect(tester.takeException(), isNull);
     });
   });
