@@ -53,7 +53,7 @@ class AppTranslations extends Translations {
       'best_score': 'Best Score',
       'your_ninja': 'Your Ninja',
       'tap_to_change': 'Tap to change ninja',
-      'version': 'Version 1.0.0+3',
+      'version': 'Version 1.0.0+4',
     },
     'bn': {
       'tagline': 'দ্রুত ধরো, নিনজা হও!',
@@ -105,7 +105,7 @@ class AppTranslations extends Translations {
       'best_score': 'সর্বোচ্চ স্কোর',
       'your_ninja': 'তোমার নিনজা',
       'tap_to_change': 'নিনজা বদলাতে tap করো',
-      'version': 'ভার্সন 1.0.0+3',
+      'version': 'ভার্সন 1.0.0+4',
     },
   };
 }

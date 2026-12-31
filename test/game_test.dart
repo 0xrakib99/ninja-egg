@@ -107,8 +107,17 @@ void main() {
         // Hero, version marker, stats from saved data.
         expect(find.byKey(const Key('home_hero')), findsOneWidget);
         expect(find.byKey(const Key('home_version')), findsOneWidget);
-        expect(find.text('v1.0.0+3'), findsOneWidget);
-        expect(find.text('NINJA EGG'), findsOneWidget);
+        expect(find.text('v1.0.0+4'), findsOneWidget);
+        // Artwork carries the NINJA EGG title inside the image: no
+        // duplicate title text on home.
+        expect(find.byKey(const Key('home_artwork')), findsOneWidget);
+        expect(find.byType(Image), findsOneWidget);
+        expect(find.text('NINJA EGG'), findsNothing);
+        // Settings gear lives once, at the appbar right.
+        expect(find.byIcon(Icons.settings), findsOneWidget);
+        final gear = tester.getCenter(find.byKey(const Key('nav_settings')));
+        expect(gear.dx, greaterThan(412 - 60));
+        expect(gear.dy, lessThan(80));
         expect(find.text('দ্রুত ধরো, নিনজা হও!'), findsOneWidget);
         expect(find.byKey(const Key('home_coins')), findsOneWidget);
         expect(find.text('150'), findsOneWidget);
@@ -155,9 +164,9 @@ void main() {
         // Settings: English home labels, then back to Bangla.
         await tester.ensureVisible(find.byKey(const Key('nav_settings')));
         await frames(tester, 300);
-        await tester.tap(find.text('সেটিংস'));
+        await tester.tap(find.byKey(const Key('nav_settings')));
         await frames(tester, 600);
-        expect(find.text('ভার্সন 1.0.0+3'), findsOneWidget);
+        expect(find.text('ভার্সন 1.0.0+4'), findsOneWidget);
         await tester.tap(find.text('English'));
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 120)),
@@ -171,7 +180,7 @@ void main() {
         expect(find.text('High Scores'), findsOneWidget);
         await tester.ensureVisible(find.byKey(const Key('nav_settings')));
         await frames(tester, 300);
-        await tester.tap(find.text('Settings'));
+        await tester.tap(find.byKey(const Key('nav_settings')));
         await frames(tester, 600);
         await tester.tap(find.text('বাংলা'));
         await tester.runAsync(
@@ -312,7 +321,7 @@ void main() {
       await tester.tap(find.byKey(const Key('home_button')));
       await frames(tester, 700);
       expect(find.byKey(const Key('home_hero')), findsOneWidget);
-      expect(find.text('v1.0.0+3'), findsOneWidget);
+      expect(find.text('v1.0.0+4'), findsOneWidget);
       c.best.value = {'classic': 120, 'timeAttack': 80, 'challenge': 300};
     });
 

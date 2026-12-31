@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'game_logic.dart';
+import 'home_artwork.dart';
 import 'translations.dart';
 
 const kPrimary = Color(0xFF6C3CE9);
@@ -247,30 +248,29 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _anim;
-
+class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
     AudioService.startMusic();
-    _anim = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _anim.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = Get.find<SettingsController>();
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: kBg,
+        elevation: 0,
+        actions: [
+          IconButton(
+            key: const Key('nav_settings'),
+            icon: const Icon(Icons.settings, color: kSecondary),
+            tooltip: 'settings'.tr,
+            onPressed: () => Get.to(() => const SettingsScreen()),
+          ),
+        ],
+      ),
       body: Stack(
         children: [
           const Positioned.fill(child: CustomPaint(painter: BgPainter())),
@@ -311,13 +311,6 @@ class _HomeScreenState extends State<HomeScreen>
                         'how_to_play'.tr,
                         () => Get.to(() => const HowToPlayScreen()),
                       ),
-                      const SizedBox(width: 10),
-                      _navButton(
-                        const Key('nav_settings'),
-                        Icons.settings,
-                        'settings'.tr,
-                        () => Get.to(() => const SettingsScreen()),
-                      ),
                     ],
                   ),
                 ],
@@ -334,11 +327,7 @@ class _HomeScreenState extends State<HomeScreen>
       key: const Key('home_hero'),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [kPrimary, Color(0xFF3B2380), Color(0xFF241F45)],
-        ),
+        color: const Color(0xFF241F45),
         border: Border.all(
           color: kSecondary.withValues(alpha: .55),
           width: 1.4,
@@ -353,119 +342,57 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
-        child: AnimatedBuilder(
-          animation: _anim,
-          builder: (context, _) {
-            final t = _anim.value;
-            final bob = math.sin(t * math.pi * 2) * 7;
-            final sway = math.sin(t * math.pi * 2 + 1.2) * 10;
-            return SizedBox(
-              height: 238,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 14,
-                    top: 22 + bob,
-                    child: const EggIcon(type: EggType.diamond, size: 44),
+        child: Column(
+          children: [
+            Stack(
+              children: [
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: Image.memory(
+                    homeArtworkBytes,
+                    key: const Key('home_artwork'),
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
                   ),
-                  Positioned(
-                    right: 16,
-                    top: 16 - bob,
-                    child: const EggIcon(type: EggType.normal, size: 40),
-                  ),
-                  Positioned(
-                    right: 54,
-                    top: 74 + bob * .7,
-                    child: const EggIcon(type: EggType.rotten, size: 30),
-                  ),
-                  Positioned(
-                    left: 52,
-                    top: 86 - bob * .7,
-                    child: const EggIcon(type: EggType.golden, size: 34),
-                  ),
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .28),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Text(
-                          'v1.0.0+3',
-                          key: Key('home_version'),
-                          style: TextStyle(
-                            color: kSecondary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                ),
+                Positioned(
+                  left: 12,
+                  top: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .45),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'v1.0.0+4',
+                      key: Key('home_version'),
+                      style: TextStyle(
+                        color: kSecondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 26),
-                        Transform.translate(
-                          offset: Offset(sway * .35, bob),
-                          child: const EggIcon(type: EggType.golden, size: 74),
-                        ),
-                        Transform.translate(
-                          offset: Offset(sway, 0),
-                          child: Obx(
-                            () => CustomPaint(
-                              size: const Size(118, 86),
-                              painter: BasketPainter(
-                                Color(c.character.colorValue),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              'NINJA EGG',
-                              style: TextStyle(
-                                fontSize: 36,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 2.5,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            'tagline'.tr,
-                            style: const TextStyle(
-                              color: kSecondary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+              child: Text(
+                'tagline'.tr,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: kSecondary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
