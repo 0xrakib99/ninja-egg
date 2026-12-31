@@ -53,7 +53,10 @@ class AppTranslations extends Translations {
           'lose_life': '-1 Life',
           'miss_help':
               'Missing a good egg costs 1 life in Classic and Challenge.',
-          'version': 'Version 1.0.0+1',
+          'best_score': 'Best Score',
+          'your_ninja': 'Your Ninja',
+          'tap_to_change': 'Tap to change ninja',
+          'version': 'Version 1.0.0+2',
         },
         'bn': {
           'tagline': 'দ্রুত ধরো, নিনজা হও!',
@@ -102,7 +105,10 @@ class AppTranslations extends Translations {
           'bomb': 'বোমা',
           'lose_life': '-১ জীবন',
           'miss_help': 'ক্লাসিক ও চ্যালেঞ্জে ভালো ডিম মিস হলে ১ জীবন কমবে।',
-          'version': 'ভার্সন 1.0.0+1',
+          'best_score': 'সর্বোচ্চ স্কোর',
+          'your_ninja': 'তোমার নিনজা',
+          'tap_to_change': 'নিনজা বদলাতে tap করো',
+          'version': 'ভার্সন 1.0.0+2',
         },
       };
 }

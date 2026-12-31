@@ -234,11 +234,23 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+
   @override
   void initState() {
     super.initState();
     AudioService.startMusic();
+    _anim = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 2600))
+      ..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
   }
 
   @override
@@ -253,53 +265,31 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _hero(c),
+                const SizedBox(height: 14),
                 Row(children: [
-                  const EggIcon(type: EggType.normal, size: 44),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text('NINJA EGG',
-                        style: TextStyle(
-                            fontSize: 28, fontWeight: FontWeight.w900)),
-                  ),
-                  Obx(() => Chip(
-                        avatar: const Icon(Icons.monetization_on,
-                            color: kSecondary, size: 18),
-                        label: Text('${c.coins.value}'),
-                        backgroundColor: const Color(0xFF241F45),
-                      )),
+                  Expanded(child: _statCard(c, coins: true)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _statCard(c, coins: false)),
                 ]),
-                Text('tagline'.tr,
-                    style: const TextStyle(color: kAccent, fontSize: 15)),
+                const SizedBox(height: 12),
+                _selectedNinjaCard(c),
                 const SizedBox(height: 18),
                 _modeCard(GameMode.classic, Icons.favorite, kPrimary),
                 _modeCard(GameMode.timeAttack, Icons.timer, kAccent),
                 _modeCard(GameMode.challenge, Icons.emoji_events, kSecondary),
-                const SizedBox(height: 8),
-                Text('choose_ninja'.tr,
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 128,
-                  child: Obx(() => SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          for (final ch in characters) ...[
-                            _characterCard(c, ch),
-                            const SizedBox(width: 10),
-                          ],
-                        ]),
-                      )),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
                 Row(children: [
-                  _navButton(Icons.leaderboard, 'high_scores'.tr,
+                  _navButton(const Key('nav_high_scores'), Icons.leaderboard,
+                      'high_scores'.tr,
                       () => Get.to(() => const HighScoreScreen())),
                   const SizedBox(width: 10),
-                  _navButton(Icons.help_outline, 'how_to_play'.tr,
+                  _navButton(const Key('nav_how_to_play'), Icons.help_outline,
+                      'how_to_play'.tr,
                       () => Get.to(() => const HowToPlayScreen())),
                   const SizedBox(width: 10),
-                  _navButton(Icons.settings, 'settings'.tr,
+                  _navButton(const Key('nav_settings'), Icons.settings,
+                      'settings'.tr,
                       () => Get.to(() => const SettingsScreen())),
                 ]),
               ],
@@ -307,6 +297,256 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ]),
+    );
+  }
+
+  Widget _hero(SettingsController c) {
+    return Container(
+      key: const Key('home_hero'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [kPrimary, Color(0xFF3B2380), Color(0xFF241F45)],
+        ),
+        border: Border.all(color: kSecondary.withValues(alpha: .55), width: 1.4),
+        boxShadow: [
+          BoxShadow(
+              color: kPrimary.withValues(alpha: .45),
+              blurRadius: 24,
+              offset: const Offset(0, 10)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: AnimatedBuilder(
+          animation: _anim,
+          builder: (context, _) {
+            final t = _anim.value;
+            final bob = math.sin(t * math.pi * 2) * 7;
+            final sway = math.sin(t * math.pi * 2 + 1.2) * 10;
+            return SizedBox(
+              height: 238,
+              child: Stack(children: [
+                Positioned(
+                  left: 14,
+                  top: 22 + bob,
+                  child: const EggIcon(type: EggType.diamond, size: 44),
+                ),
+                Positioned(
+                  right: 16,
+                  top: 16 - bob,
+                  child: const EggIcon(type: EggType.normal, size: 40),
+                ),
+                Positioned(
+                  right: 54,
+                  top: 74 + bob * .7,
+                  child: const EggIcon(type: EggType.rotten, size: 30),
+                ),
+                Positioned(
+                  left: 52,
+                  top: 86 - bob * .7,
+                  child: const EggIcon(type: EggType.golden, size: 34),
+                ),
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: .28),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text('v1.0.0+2',
+                          key: Key('home_version'),
+                          style: TextStyle(
+                              color: kSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
+                Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const SizedBox(height: 26),
+                    Transform.translate(
+                      offset: Offset(sway * .35, bob),
+                      child: const EggIcon(type: EggType.golden, size: 74),
+                    ),
+                    Transform.translate(
+                      offset: Offset(sway, 0),
+                      child: Obx(() => CustomPaint(
+                            size: const Size(118, 86),
+                            painter: BasketPainter(
+                                Color(c.character.colorValue)),
+                          )),
+                    ),
+                  ]),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('NINJA EGG',
+                            style: TextStyle(
+                                fontSize: 36,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2.5,
+                                color: Colors.white)),
+                      ),
+                      Text('tagline'.tr,
+                          style: const TextStyle(
+                              color: kSecondary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
+              ]),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _statCard(SettingsController c, {required bool coins}) {
+    return Container(
+      key: Key(coins ? 'home_coins' : 'home_best'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF241F45),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+            color: (coins ? kSecondary : kAccent).withValues(alpha: .5)),
+      ),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 19,
+          backgroundColor: coins ? kSecondary : kAccent,
+          child: Icon(coins ? Icons.monetization_on : Icons.emoji_events,
+              color: const Color(0xFF17152B), size: 21),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(coins ? 'coins'.tr : 'best_score'.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 12)),
+                Obx(() => Text(
+                      coins
+                          ? '${c.coins.value}'
+                          : '${c.best.values.fold<int>(0, (a, b) => b > a ? b : a)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w800),
+                    )),
+              ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _selectedNinjaCard(SettingsController c) {
+    return Material(
+      color: const Color(0xFF241F45),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        key: const Key('selected_ninja_entry'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          AudioService.play('click');
+          _showCharacterSheet(c);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(children: [
+            Obx(() => CustomPaint(
+                  size: const Size(64, 52),
+                  painter: BasketPainter(Color(c.character.colorValue)),
+                )),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('your_ninja'.tr,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 12)),
+                    Obx(() => Text(
+                          c.lang.value == 'bn'
+                              ? c.character.nameBn
+                              : c.character.nameEn,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 19, fontWeight: FontWeight.w800),
+                        )),
+                    Text('tap_to_change'.tr,
+                        style: const TextStyle(
+                            color: kAccent, fontSize: 12)),
+                  ]),
+            ),
+            const Icon(Icons.swap_horiz, color: kSecondary, size: 28),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void _showCharacterSheet(SettingsController c) {
+    Get.bottomSheet(
+      Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF241F45),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 44,
+            height: 5,
+            decoration: BoxDecoration(
+                color: Colors.white38,
+                borderRadius: BorderRadius.circular(999)),
+          ),
+          const SizedBox(height: 14),
+          Text('choose_ninja'.tr,
+              style:
+                  const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          Obx(() {
+            // Read observables synchronously so Obx tracks them.
+            final selected = c.selectedCharacter.value;
+            final unlockedIds = c.unlocked.toList();
+            final lang = c.lang.value;
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final ch in characters) ...[
+                  _characterCard(c, ch,
+                      isSelected: selected == ch.id,
+                      isUnlocked: unlockedIds.contains(ch.id),
+                      lang: lang),
+                  const SizedBox(width: 10),
+                ],
+              ]),
+            );
+          }),
+        ]),
+      ),
+      isScrollControlled: true,
     );
   }
 
@@ -325,49 +565,87 @@ class _HomeScreenState extends State<HomeScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: const Color(0xFF241F45),
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          key: Key('mode_${mode.name}'),
-          borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            AudioService.play('click');
-            Get.to(() => GameScreen(mode: mode));
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(children: [
-              CircleAvatar(
-                  radius: 26,
-                  backgroundColor: color,
-                  child: Icon(icon, color: Colors.white, size: 28)),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.bold)),
-                      Text(desc,
-                          style: const TextStyle(color: Colors.white70)),
-                    ]),
-              ),
-              Obx(() => Text('${'best'.tr}: ${c.bestFor(mode)}',
-                  style: const TextStyle(color: kSecondary))),
-              const Icon(Icons.play_arrow, color: kSecondary, size: 30),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(colors: [
+              color.withValues(alpha: .34),
+              const Color(0xFF241F45),
             ]),
+            border: Border.all(color: color.withValues(alpha: .65), width: 1.3),
+          ),
+          child: InkWell(
+            key: Key('mode_${mode.name}'),
+            borderRadius: BorderRadius.circular(22),
+            onTap: () {
+              AudioService.play('click');
+              Get.to(() => GameScreen(mode: mode));
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                CircleAvatar(
+                    radius: 27,
+                    backgroundColor: color,
+                    child: Icon(icon,
+                        color: mode == GameMode.challenge
+                            ? const Color(0xFF17152B)
+                            : Colors.white,
+                        size: 29)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 20, fontWeight: FontWeight.w800)),
+                        Text(desc,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70)),
+                        const SizedBox(height: 6),
+                        Obx(() => Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: .3),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                  '${'best'.tr}: ${c.bestFor(mode)}',
+                                  style: const TextStyle(
+                                      color: kSecondary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold)),
+                            )),
+                      ]),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: const BoxDecoration(
+                      color: kSecondary, shape: BoxShape.circle),
+                  child: const Icon(Icons.play_arrow,
+                      color: Color(0xFF17152B), size: 30),
+                ),
+              ]),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _characterCard(SettingsController c, NinjaCharacter ch) {
-    final isUnlocked = c.unlocked.contains(ch.id);
-    final isSelected = c.selectedCharacter.value == ch.id;
+  Widget _characterCard(SettingsController c, NinjaCharacter ch,
+      {required bool isSelected, required bool isUnlocked, required String lang}) {
     return Material(
-      color: const Color(0xFF241F45),
+      color: const Color(0xFF17152B),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         key: Key('character_${ch.id}'),
@@ -399,7 +677,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 size: const Size(52, 44),
                 painter: BasketPainter(Color(ch.colorValue))),
             const SizedBox(height: 4),
-            Text(c.lang.value == 'bn' ? ch.nameBn : ch.nameEn,
+            Text(lang == 'bn' ? ch.nameBn : ch.nameEn,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12),
                 maxLines: 1,
@@ -420,17 +698,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _navButton(IconData icon, String label, VoidCallback onTap) {
+  Widget _navButton(Key key, IconData icon, String label, VoidCallback onTap) {
     return Expanded(
       child: OutlinedButton.icon(
+        key: key,
         onPressed: () {
           AudioService.play('click');
           onTap();
         },
         icon: Icon(icon, size: 18),
-        label: Text(label, style: const TextStyle(fontSize: 12)),
+        label: Text(label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12)),
         style: OutlinedButton.styleFrom(
           foregroundColor: Colors.white,
+          backgroundColor: const Color(0xFF241F45),
           side: const BorderSide(color: kPrimary),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           shape:
